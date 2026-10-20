@@ -5,12 +5,32 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: ymoe <ymoe@student.42singapore.sg>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/10/13 17:39:28 by ymoe              #+#    #+#             */
-/*   Updated: 2026/10/13 20:18:45 by ymoe             ###   ########.fr       */
+/*   Created: 2026/10/20 17:55:08 by ymoe              #+#    #+#             */
+/*   Updated: 2026/10/20 17:55:08 by ymoe             ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
+
+static char	*trim_stash(char *stash)
+{
+	char	*trimmed;
+	size_t	i;
+
+	if (!stash)
+		return (NULL);
+	i = 0;
+	while (stash[i] && stash[i] != '\n')
+		i++;
+	if (stash[i] != '\n')
+	{
+		free(stash);
+		return (NULL);
+	}
+	trimmed = ft_strdup(stash + i + 1);
+	free(stash);
+	return (trimmed);
+}
 
 static char	*extract_line(char *stash)
 {
@@ -38,45 +58,17 @@ static char	*extract_line(char *stash)
 	return (line);
 }
 
-static char	*trim_stash(char *stash)
-{
-	size_t	i;
-	size_t	j;
-	char	*remaining;
-
-	if (stash == NULL)
-		return (NULL);
-	i = 0;
-	while (stash[i])
-	{
-		if (stash[i] == '\0')
-		{
-			free(stash);
-			return (NULL);
-		}
-		i++;
-	}
-	remaining = malloc((ft_strlen(stash) - i) * sizeof(char));
-	if (!remaining)
-		return (NULL);
-	j = 0;
-	while (stash[i])
-		remaining[j++] = stash[i++];
-	remaining[j] = '\0';
-	free(stash);
-	return (remaining);
-}
-
 static char	*read_to_stash(int fd, char *stash)
 {
 	char	*buf;
+	char	*joined;
 	ssize_t	bytes;
 
 	buf = malloc((BUFFER_SIZE + 1) * sizeof(char));
 	if (!buf)
 		return (NULL);
 	bytes = 1;
-	while (!ft_strchr(stash, '\n') && bytes > 0)
+	while ((stash && !ft_strchr(stash, '\n')) && bytes > 0)
 	{
 		bytes = read(fd, buf, BUFFER_SIZE);
 		if (bytes == -1)
@@ -86,9 +78,9 @@ static char	*read_to_stash(int fd, char *stash)
 			return (NULL);
 		}
 		buf[bytes] = '\0';
-		stash = ft_strjoin(stash, buf);
-		if (!stash)
-			break ;
+		joined = ft_strjoin(stash, buf);
+		free(stash);
+		stash = joined;
 	}
 	free(buf);
 	return (stash);
@@ -99,11 +91,11 @@ char	*get_next_line(int fd)
 	static char	*stash;
 	char		*line;
 
-	if (stash == NULL)
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	if (!stash)
 		stash = ft_strdup("");
 	if (!stash)
-		return (NULL);
-	if (fd < 0 || BUFFER_SIZE <= 0)
 		return (NULL);
 	stash = read_to_stash(fd, stash);
 	if (!stash)
